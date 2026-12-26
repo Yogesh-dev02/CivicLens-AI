@@ -43,3 +43,7 @@ The hackathon ZIP includes a verified production frontend build in dist. If you 
 Public prototype: https://civiclens-india.pages.dev/
 
 Judge walkthrough: use the sidebar for the guided demonstration and export a filtered CSV containing only structured fields, excluding photos, descriptions and precise locations.
+
+
+## Kanpur and Mathura
+Kanpur is the default demo city. Select Mathura in the sidebar to switch to its separate fictional case workspace. Map pins and sample issues are illustrative; each city's reports remain in its own browser-local store.

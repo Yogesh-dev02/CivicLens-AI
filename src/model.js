@@ -15,6 +15,20 @@ seed('CL-1044','Streetlight not working','Streetlight','Janam Bhumi, Mathura',27
 seed('CL-1043','Damaged road surface','Pothole','Maholi Road, Mathura',27.480,77.661,3,3,'Resolved',5,5),
 seed('CL-1042','Waste near public space','Garbage','Masani Road, Mathura',27.522,77.680,3,2,'Reported',1,1)
 ];
+// City centres and synthetic demo pins. These do not represent verified complaints.
+export const cities={
+  Kanpur:{center:[26.4499,80.3319],sample:{place:'Kakadeo, Kanpur',lat:26.4737,lng:80.3069,text:'Large pothole near a local junction in Kakadeo.'},records:[
+    seed('CL-K2101','Large pothole near junction','Pothole','Kakadeo, Kanpur',26.4737,80.3069,5,4,'Reported',7,1),
+    seed('CL-K2102','Overflowing roadside waste','Garbage','Govind Nagar, Kanpur',26.4290,80.3060,4,3,'In progress',4,2),
+    seed('CL-K2103','Water leaking onto road','Water leakage','Civil Lines, Kanpur',26.4660,80.3510,4,4,'Assigned',3,1),
+    seed('CL-K2104','Blocked drain','Drainage','Naveen Market, Kanpur',26.4730,80.3450,3,3,'Awaiting verification',2,3),
+    seed('CL-K2105','Streetlight not working','Streetlight','Kalyanpur, Kanpur',26.4950,80.2580,2,3,'Resolved',2,4),
+    seed('CL-K2106','Damaged road surface','Pothole','Kidwai Nagar, Kanpur',26.4190,80.3260,3,3,'Resolved',5,5),
+    seed('CL-K2107','Waste near public space','Garbage','Swaroop Nagar, Kanpur',26.4820,80.3200,3,2,'Reported',1,1)
+  ]},
+  Mathura:{center:[27.500,77.674],sample:{place:'Krishna Nagar, Mathura',lat:27.5052,lng:77.6638,text:'Large pothole on the road near Krishna Nagar junction.'},records:seeds}
+};
+export const cityStorage=city=>city==='Mathura'?'civiclens-v2':'civiclens-v2-kanpur';
 export function distance(a,b){const rad=Math.PI/180;const dLat=(b.lat-a.lat)*rad,dLng=(b.lng-a.lng)*rad;const x=Math.sin(dLat/2)**2+Math.cos(a.lat*rad)*Math.cos(b.lat*rad)*Math.sin(dLng/2)**2;return 6371000*2*Math.atan2(Math.sqrt(x),Math.sqrt(1-x));}
 export function duplicate(items,draft){return items.filter(x=>x.category===draft.category&&x.status!=='Resolved'&&distance(x,draft)<=100).sort((a,b)=>distance(a,draft)-distance(b,draft))[0];}
 export function changeStatus(item,status,extra={}){return {...item,...extra,status,history:[...(item.history||[]),{status,at:new Date().toISOString()}]};}

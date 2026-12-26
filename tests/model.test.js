@@ -6,3 +6,6 @@ test('CSV summary excludes precise location and evidence',()=>{const csv=reports
 test('CSV escapes quotes, commas and formula-like values',()=>{const csv=reportsCsv([{id:'=1+1',category:'A,"B"',status:'Reported'}]);assert.ok(csv.includes('"\'=1+1"'));assert.ok(csv.includes('"A,""B"""'));});
 test('duplicate detection excludes a different category even at same coordinates',()=>{const first=seeds[0];assert.equal(duplicate([first],{...first,category:'Streetlight'}),undefined)});
 test('local draft supports Hindi water and waste keywords',()=>{assert.equal(demoAnalyze('पानी बह रहा है').category,'Water leakage');assert.equal(demoAnalyze('कचरा').category,'Garbage')});
+
+import {cities,cityStorage} from '../src/model.js';
+test('Kanpur fictional cases have distinct IDs and a matching sample duplicate',()=>{assert.equal(cities.Kanpur.records.length,7);assert.equal(duplicate(cities.Kanpur.records,{...cities.Kanpur.sample,category:'Pothole'}).id,'CL-K2101');assert.notEqual(cityStorage('Kanpur'),cityStorage('Mathura'));assert.equal(new Set([...cities.Kanpur.records,...cities.Mathura.records].map(x=>x.id)).size,14);});
