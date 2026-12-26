@@ -40,6 +40,6 @@ Double-click START.bat to install dependencies and build once, then serve the pr
 
 ## Hackathon offline demo
 The hackathon ZIP includes a verified production frontend build in dist. If you cloned this repository, run npm ci and npm run build first. From the package root double-click START-DEMO.bat, or run node CivicLens-Source/OFFLINE-DEMO.mjs. Node.js is needed but npm dependencies and internet are not needed to launch this fallback. Map tiles and dictation may require an internet connection; demo complaint rules continue to work locally. Source can be installed with npm ci for development and the separate optional backend.
-Public prototype: https://civiclens-ai-dby.pages.dev/
+Public prototype: https://civiclens-india.pages.dev/
 
 Judge walkthrough: use the sidebar for the guided demonstration and export a filtered CSV containing only structured fields, excluding photos, descriptions and precise locations.
