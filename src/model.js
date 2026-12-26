@@ -19,3 +19,15 @@ export function distance(a,b){const rad=Math.PI/180;const dLat=(b.lat-a.lat)*rad
 export function duplicate(items,draft){return items.filter(x=>x.category===draft.category&&x.status!=='Resolved'&&distance(x,draft)<=100).sort((a,b)=>distance(a,draft)-distance(b,draft))[0];}
 export function changeStatus(item,status,extra={}){return {...item,...extra,status,history:[...(item.history||[]),{status,at:new Date().toISOString()}]};}
 export function demoAnalyze(text,chosen){const t=text.toLowerCase();const category=chosen||(/pothole|गड्ढ|gadd|road/.test(t)?'Pothole':/garbage|waste|कचरा|kachra/.test(t)?'Garbage':/leak|पानी|pani/.test(t)?'Water leakage':/drain|नाली|nali/.test(t)?'Drainage':/light|बत्ती/.test(t)?'Streetlight':'Other');return {category,title:category==='Other'?'Civic issue report':category+' reported',description:text.trim()||'Please describe the visible civic issue before submitting.',severity:3,impact:3,department:departments[category],source:'Local text draft · not Gemini'};}
+
+
+// Export only structured, non-evidence fields. Escape CSV formulas and quotes.
+export function reportsCsv(items){
+  const fields=['id','category','department','status','priority','reports','createdAt'];
+  const cell=value=>{
+    let text=String(value??'');
+    if(/^[\s]*[=+@-]/.test(text)||/^[\t\r\n]/.test(text))text="'"+text;
+    return '"'+text.replaceAll('"','""')+'"';
+  };
+  return [fields.map(cell).join(','),...items.map(item=>fields.map(key=>cell(item[key])).join(','))].join('\r\n')+'\r\n';
+}
