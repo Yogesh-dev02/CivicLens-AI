@@ -38,12 +38,20 @@ This is an existing prototype. Confirm the event rules before reusing any code. 
 ## Windows one-click launcher
 Double-click START.bat to install dependencies and build once, then serve the production frontend and API together on http://127.0.0.1:5050. If source changes, run npm.cmd run build again. Keep the terminal open. For a different port, update the launch address manually.
 
-## Hackathon offline demo
-The hackathon ZIP includes a verified production frontend build in dist. If you cloned this repository, run npm ci and npm run build first. From the package root double-click START-DEMO.bat, or run node CivicLens-Source/OFFLINE-DEMO.mjs. Node.js is needed but npm dependencies and internet are not needed to launch this fallback. Map tiles and dictation may require an internet connection; demo complaint rules continue to work locally. Source can be installed with npm ci for development and the separate optional backend.
-Public prototype: https://civiclens-india.pages.dev/
+## Judge walkthrough and structured export
+Use Judge walkthrough in the sidebar for a guided three-minute demonstration, then export a filtered CSV from the report list. The CSV includes IDs, categories, departments, status, priority, report counts and creation time; it excludes descriptions, addresses, photos and precise coordinates. Formula-like cells are escaped. The public site still uses local demo data and simulated roles.
+Public demo: https://civiclens-ai-dby.pages.dev/
+Source repository: https://github.com/Yogesh-dev02/CivicLens-AI
 
-Judge walkthrough: use the sidebar for the guided demonstration and export a filtered CSV containing only structured fields, excluding photos, descriptions and precise locations.
+## Multi-city demo
+Kanpur is the default city for the updated prototype. Switch between Kanpur and Mathura in the sidebar. Each city has independent browser-local fictional sample reports, its own map centre, and matching sample duplicate workflow. Locations are illustrative and do not establish real civic complaints. Public site: https://civiclens-india.pages.dev/
 
+## Live civic reporting pilot (December 2026)
 
-## Kanpur and Mathura
-Kanpur is the default demo city. Select Mathura in the sidebar to switch to its separate fictional case workspace. Map pins and sample issues are illustrative; each city's reports remain in its own browser-local store.
+Production: https://civiclens-india.pages.dev/ — private, persistent citizen reports in Cloudflare D1. Kanpur default, Mathura optional. The judge demonstration is isolated at https://civiclens-india.pages.dev/?demo=1 and remains browser-local.
+
+Citizens can create a report, optionally attach a recompressed photo and GPS coordinates, download a private receipt, retrieve the report with its random tracking code, and delete it. A tracking code is a bearer credential: store it securely and never publish it. The database stores only its SHA-256 hash. The live API validates fields and request size, rate-limits requests, and rejects cross-origin writes. It does not publicly list reports. Never upload identifying information. No reports are dispatched to a municipal service.
+
+Deployment: npm run build; copy cloudflare/worker.js to dist/_worker.js; upload dist contents to Cloudflare Pages with a production D1 binding named REPORTS_DB. The worker initializes its own tables. The optional admin desk is disabled until an administrator adds a strong, random secret ADMIN_KEY in Cloudflare Pages production variables/secrets and redeploys. Never commit that credential. The administrator role is for the project operator, not a government official. Citizen confirmation follows an administrator request for verification. AI category suggestions in live mode use local text rules; Gemini is not connected to the public pilot. For local demo use http://localhost:5173/?demo=1; the Node server is the older optional Gemini integration, not a D1 emulator.
+
+A production launch beyond a limited pilot needs municipal partnership, abuse monitoring, retention policy, secure multi-user administrator authentication, and external security review. Do not treat the current app as emergency dispatch.
