@@ -1,5 +1,4 @@
 const categories=['Pothole','Garbage','Water leakage','Drainage','Streetlight','Other'];
-const cities=['Kanpur','Mathura'];
 const schema=[
 "CREATE TABLE IF NOT EXISTS reports (id TEXT PRIMARY KEY, token_hash TEXT NOT NULL, city TEXT NOT NULL, category TEXT NOT NULL, place TEXT NOT NULL, description TEXT NOT NULL, latitude REAL, longitude REAL, photo TEXT, severity INTEGER NOT NULL, status TEXT NOT NULL DEFAULT 'Reported', created_at TEXT NOT NULL, updated_at TEXT NOT NULL, note TEXT NOT NULL DEFAULT '')",
 "CREATE TABLE IF NOT EXISTS report_events (id INTEGER PRIMARY KEY AUTOINCREMENT, report_id TEXT NOT NULL, status TEXT NOT NULL, note TEXT NOT NULL DEFAULT '', at TEXT NOT NULL)",
@@ -18,8 +17,8 @@ async function input(req){
  const bytes=new Uint8Array(size);let off=0;for(const part of parts){bytes.set(part,off);off+=part.length}return JSON.parse(new TextDecoder().decode(bytes));
 }
 function validate(b){
- const city=b.city,category=b.category,place=clean(b.place,120),description=clean(b.description,1500),severity=Number(b.severity);
- if(!cities.includes(city)||!categories.includes(category)||place.length<3||description.length<10||!Number.isInteger(severity)||severity<1||severity>5||b.consent!==true)throw Error('Complete all required fields and consent.');
+ const city=clean(b.city,80),category=b.category,place=clean(b.place,120),description=clean(b.description,1500),severity=Number(b.severity);
+ if(city.length<2||typeof b.city!=='string'||b.city.trim().length>80||!categories.includes(category)||place.length<3||description.length<10||!Number.isInteger(severity)||severity<1||severity>5||b.consent!==true)throw Error('Complete all required fields and consent.');
  let latitude=null,longitude=null;
  if(b.latitude!==null&&b.latitude!==undefined||b.longitude!==null&&b.longitude!==undefined){latitude=Number(b.latitude);longitude=Number(b.longitude);if(b.latitude==null||b.longitude==null||!Number.isFinite(latitude)||!Number.isFinite(longitude)||Math.abs(latitude)>90||Math.abs(longitude)>180)throw Error('Invalid coordinates.')}
  const photo=b.photo||null;if(photo&&(typeof photo!=='string'||photo.length>240000||!/^data:image\/jpeg;base64,\/9j\/[A-Za-z0-9+/=]+$/.test(photo)))throw Error('Photo must be a compressed JPEG.');

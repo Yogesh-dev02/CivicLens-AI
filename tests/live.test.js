@@ -26,3 +26,9 @@ test('live validation blocks missing consent and rejects cross-origin requests',
  const env={REPORTS_DB:adapter()};let res=await handle(post('submit',{city:'Kanpur'}),env);assert.equal(res.status,400);
  res=await handle(new Request('https://example.test/api/live/submit',{method:'POST',headers:{origin:'https://evil.test','content-type':'application/json'},body:'{}'}),env);assert.equal(res.status,403);
 });
+
+test('custom city and manually selected pin persist with report',async()=>{
+ const env={REPORTS_DB:adapter()};const data={city:'Lucknow',category:'Pothole',place:'Test public road',description:'Temporary test only',severity:3,consent:true,latitude:26.8467,longitude:80.9462};
+ let res=await handle(post('submit',data),env);assert.equal(res.status,201);const receipt=await res.json();res=await handle(post('track',receipt),env);const {report}=await res.json();assert.equal(report.city,'Lucknow');assert.equal(report.latitude,26.8467);assert.equal(report.longitude,80.9462);
+ res=await handle(post('submit',{...data,latitude:100}),env);assert.equal(res.status,400);
+});
