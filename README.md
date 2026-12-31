@@ -1,60 +1,67 @@
 # CivicLens AI 2.0
-Civic reporting prototype for documenting local infrastructure issues and reviewing repair evidence. The hosted experience is a browser-local simulation with fictional Mathura cases. It is not connected to government services. No image recognition takes place in demo mode.
 
-## Run on Windows / VS Code
-Install Node.js 22+ and run:
+[**Try the demo**](https://civiclens-india.pages.dev/?demo=1) · [Open the live pilot](https://civiclens-india.pages.dev/) · [Project guide](https://yogesh-dev02.github.io/Portfolio/projects/civiclens-ai/)
+
+Report a local problem, mark its location and track the response. CivicLens is an independent pilot. Reports stay within the project. It does not dispatch municipal or emergency services.
+
+| Mode | What you can do | Where the data goes |
+| --- | --- | --- |
+| [Demo](https://civiclens-india.pages.dev/?demo=1) | Review fictional cases, check duplicates and simulate repairs in Kanpur or Mathura. | Browser storage, separate for each city. |
+| [Live pilot](https://civiclens-india.pages.dev/) | Choose a city or town, submit a report and follow it with a private receipt. | Cloudflare D1 through the [reporting API](cloudflare/worker.js). |
+
+## Three-minute walkthrough
+
+1. Open the **demo** and select **Kanpur**. Choose **Judge walkthrough** → **Start sample report** → **Load sample report** → **Generate demo draft**.
+2. Review the suggested match for the pothole in Kakadeo. The [matching logic](src/model.js) checks for unresolved reports in the same category within 100 metres. You decide whether to confirm the existing report or create a new one.
+3. In the simulated **Authority** role, assign a report, mark it in progress and request a review of the repair. Switch to **Citizen** to confirm or dispute the result.
+4. In **All reports**, filter the list and export a CSV. The summary excludes descriptions, photos, addresses and precise coordinates.
+
+The demo uses sample data and text rules by default. Map tiles require internet access. Input by voice is optional on supported browsers. Browser speech services may process audio remotely.
+
+## Run locally
+
+Use Node.js 24 for the included tests, which use the built-in SQLite module. Run these commands from the repository root.
+
 ```sh
-npm install
+npm ci
+npm test
 npm run dev
 ```
-Open the Vite URL. Use Report an issue → Load sample report → Generate demo draft → confirm the suggested duplicate or create a separate report. Switch the role to Authority, open a case, assign it, mark in progress, submit simulated review, switch to Citizen and confirm/dispute the repair. Map markers and filters work; tiles require internet. Records persist locally and sync between tabs on the same origin. Reset in Settings. No real GPS data is sent to a server in demo mode.
 
-## Enable Gemini
-Copy .env.example to .env. Get an API key from https://aistudio.google.com/apikey and choose a Flash model available to your account (set GEMINI_MODEL). Never use a VITE_ prefix for private secrets. In terminal one run npm start; in terminal two npm run dev. Vite proxies /api to Node on port 5050. The health check marks Gemini configured, but an actual successful call is required to verify access. Upload a civic photo and analyze; review and edit the draft. For visual comparison, submit your own before and after photographs, then require citizen approval. Images are compressed in the client; remove faces, vehicle plates and private information before upload. Google API terms and data handling apply.
-Official docs: https://ai.google.dev/gemini-api/docs/structured-output and https://ai.google.dev/gemini-api/docs/image-understanding.
-Node API listens on localhost by default; public binding requires Supabase JWT validation. Configure SUPABASE_URL and SUPABASE_ANON_KEY for auth, set FRONTEND_ORIGIN to exact frontend origin and provide an access token in Settings (memory only). Do not deploy as a production public service without additional auth, per-role authorization, durable rate limiting, monitoring and abuse defenses. Gemini output is validated and must be reviewed; it never changes status automatically.
+Open [the local demo](http://localhost:5173/?demo=1). If Vite uses another port, append `/?demo=1` to the address it prints. Opening the root without that query selects the live interface, which expects a Cloudflare Worker and a D1 database.
 
-## Supabase
-database/schema.sql defines tables, safe restrictive RLS, and departments. This is an integration starter, NOT a deployed database. The React frontend intentionally keeps demo complaints in localStorage. To go live, add authenticated signup/profile creation, trusted server RPCs for assigning and transitioning cases, storage policies for private evidence, redacted public views, realtime subscriptions and integration tests. Do not reuse the demo role picker for authorization. No actual municipal integration or predictive analytics is claimed.
+- **Windows** — Double-click [START.bat](START.bat). It installs dependencies and builds on first use. Keep the terminal open and visit [the local demo on port 5050](http://127.0.0.1:5050/?demo=1). After source changes, rebuild with `npm.cmd run build`.
+- **Static demo** — Run `npm run build` once, then `node OFFLINE-DEMO.mjs`. The launcher serves the built `dist` folder on a local port. Use `--no-open` to print the address without launching a browser.
+- **Local API** — Run `npm run build` followed by `npm start` to serve the built frontend and optional Express API on port 5050. This server has no D1 backend.
 
-## Architecture
-React/Vite/Tailwind + local demo store → optional Node Express API → Google Gemini (image and text) and Supabase JWT validation. Map uses OpenStreetMap tiles with a schematic fallback. Duplicate candidates use Haversine distance <=100m with same category, excluding resolved cases; user confirms. Priority is heuristic (severity*10 + impact*6 + capped age + capped report count). No computer-vision matching of duplicate images. No actual repair proof or emergency dispatch. Gemini assesses a single issue per report; multi-issue extraction, image duplicate similarity and predictive maintenance are future extensions.
+## Live reporting
 
-## Build and testing
-npm test
-npm run build
-npm start (serves dist and API)
-VITE_API_URL can point at a separately deployed Node API before building. The ChatGPT Sites deployment is static and uses demo mode until a separate API is configured. Test data is fictional. Actual Gemini calls and Supabase migration require credentials and a configured project.
+Kanpur is the starting suggestion. Enter any city or town and select a location using the [map picker](src/LocationPicker.jsx), manual coordinates or optional GPS. Check the pin before submitting. Avoid faces, number plates and private details in photos or text.
 
-## 3-minute demonstration
-1. Show map and issue breakdown. 2. Generate report draft and merge near duplicate. 3. Switch authority role, assign a report, upload after evidence and request review. 4. Switch citizen role, confirm/dispute. 5. Explain the distinction between local demo and real Gemini integration, show measured tests, and describe next steps.
+**Keep the receipt private.** Anyone with the report ID and tracking code can view or delete the report. The database stores a hash of the code. A lost code cannot be recovered. The pilot uses text rules for category suggestions. Gemini is separate from the hosted pilot.
 
-## Voice input
-The report form offers English and Hindi dictation using browser speech recognition where available. Microphone permission is required; browser speech services may process audio remotely. Typing remains available. This is not a full bilingual interface.
+### Deploy the pilot
+
+1. Run `npm run build` and copy `cloudflare/worker.js` to `dist/_worker.js`.
+2. Deploy the contents of `dist` to Cloudflare Pages with a D1 binding named `REPORTS_DB`. The Worker initializes its tables.
+3. For the optional administrator desk, configure a strong random `ADMIN_KEY` as a Cloudflare secret and redeploy. Never put that key in Git. The administrator is the project operator. A citizen can confirm or dispute a repair after the operator requests verification.
+
+Before wider use, plan for data retention, abuse monitoring, multi-user administration and independent review. Municipal integration would require an agency partnership.
+
+## Optional local integrations
+
+### Gemini
+
+Copy `.env.example` to `.env` and configure a [Gemini API key](https://aistudio.google.com/apikey) and an available Flash model in `GEMINI_MODEL`. Keep private keys out of variables prefixed with `VITE_`. Run `npm start` and `npm run dev` in separate terminals. Vite proxies `/api` to port 5050. Use `VITE_API_URL` for a separate API.
+
+A configured health check alone cannot verify model access. Test with a non-sensitive image you have permission to share and review the draft. Google processes uploaded content when you use this integration. The model never changes report status automatically. Review the [image guide](https://ai.google.dev/gemini-api/docs/image-understanding) and [structured output guide](https://ai.google.dev/gemini-api/docs/structured-output).
+
+### Supabase
+
+The [SQL schema](database/schema.sql) is an optional starting point for a separate backend. The Express API binds to localhost by default. Public binding requires Supabase JWT validation. Set `SUPABASE_URL`, `SUPABASE_ANON_KEY` and the exact `FRONTEND_ORIGIN`. The demo can keep an access token in memory through Settings.
+
+The demo role picker only simulates permissions. A shared deployment needs authenticated profiles, role checks, private evidence storage, appropriate rate limits, access policies and integration tests.
 
 ## Competition use
-This is an existing prototype. Confirm the event rules before reusing any code. Disclose AI assistance where required.
 
-## Windows one-click launcher
-Double-click START.bat to install dependencies and build once, then serve the production frontend and API together on http://127.0.0.1:5050. If source changes, run npm.cmd run build again. Keep the terminal open. For a different port, update the launch address manually.
-
-## Judge walkthrough and structured export
-Use Judge walkthrough in the sidebar for a guided three-minute demonstration, then export a filtered CSV from the report list. The CSV includes IDs, categories, departments, status, priority, report counts and creation time; it excludes descriptions, addresses, photos and precise coordinates. Formula-like cells are escaped. The public site still uses local demo data and simulated roles.
-Public demo: https://civiclens-ai-dby.pages.dev/
-Source repository: https://github.com/Yogesh-dev02/CivicLens-AI
-
-## Multi-city demo
-Kanpur is the default city for the updated prototype. Switch between Kanpur and Mathura in the sidebar. Each city has independent browser-local fictional sample reports, its own map centre, and matching sample duplicate workflow. Locations are illustrative and do not establish real civic complaints. Public site: https://civiclens-india.pages.dev/
-
-## Live civic reporting pilot (December 2026)
-
-Production: https://civiclens-india.pages.dev/ — private, persistent citizen reports in Cloudflare D1. Kanpur default, Mathura optional. The judge demonstration is isolated at https://civiclens-india.pages.dev/?demo=1 and remains browser-local.
-
-Citizens can create a report, optionally attach a recompressed photo and GPS coordinates, download a private receipt, retrieve the report with its random tracking code, and delete it. A tracking code is a bearer credential: store it securely and never publish it. The database stores only its SHA-256 hash. The live API validates fields and request size, rate-limits requests, and rejects cross-origin writes. It does not publicly list reports. Never upload identifying information. No reports are dispatched to a municipal service.
-
-Deployment: npm run build; copy cloudflare/worker.js to dist/_worker.js; upload dist contents to Cloudflare Pages with a production D1 binding named REPORTS_DB. The worker initializes its own tables. The optional admin desk is disabled until an administrator adds a strong, random secret ADMIN_KEY in Cloudflare Pages production variables/secrets and redeploys. Never commit that credential. The administrator role is for the project operator, not a government official. Citizen confirmation follows an administrator request for verification. AI category suggestions in live mode use local text rules; Gemini is not connected to the public pilot. For local demo use http://localhost:5173/?demo=1; the Node server is the older optional Gemini integration, not a D1 emulator.
-
-A production launch beyond a limited pilot needs municipal partnership, abuse monitoring, retention policy, secure multi-user administrator authentication, and external security review. Do not treat the current app as emergency dispatch.
-
-## Choose your own report location
-Live reports now accept any manually entered city or town, with Kanpur as the starting suggestion. Select a point on the interactive OpenFreeMap (OpenStreetMap-derived) map, enter coordinates manually, or opt in to device GPS. Confirm the pin and then submit the report. The selected city and coordinates are stored privately with the existing D1 report; only someone with its tracking receipt can retrieve it. The judge demo remains separate and retains its two fictional city workspaces.
+This is an existing prototype. Check event rules before reusing it and disclose AI assistance where required.
