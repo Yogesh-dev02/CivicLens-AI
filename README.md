@@ -36,7 +36,11 @@ Open [the local demo](http://localhost:5173/?demo=1). If Vite uses another port,
 
 ## Live reporting
 
-Kanpur is the starting suggestion. Enter any city or town and select a location using the [map picker](src/LocationPicker.jsx), manual coordinates or optional GPS. The street map uses Leaflet and OpenStreetMap raster tiles, with no WebGL requirement. Tap the street and confirm the pin. You can also paste a latitude, longitude pair into either coordinate field. If the tiles do not load, use Retry map, GPS, manual coordinates or close the picker and submit a public street or landmark alone. Check the pin before submitting. Avoid faces, number plates and private details in photos or text.
+Select **Choose location on map** to see the world, or type a city or town first. Search for a city, village, street or public landmark. Pick a result, zoom to the street and tap the exact spot. **Use current GPS** asks for device permission and shows a pin that you can move. **Confirm location** copies the pin to the report. Check the city and landmark before submitting.
+
+The [map picker](src/LocationPicker.jsx) uses Leaflet and OpenStreetMap tiles. It needs internet access for street imagery. If the map is unavailable, try **Retry map**, use GPS or paste latitude and longitude. You can also close the picker and submit with a public landmark alone. Avoid private addresses, faces and number plates.
+
+City suggestions come from a compact index built from [GeoNames](https://www.geonames.org/) via [cities.json](https://github.com/lutangar/cities.json) under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). The build groups entries by name prefix and includes regional names and coordinates. The browser loads relevant files from this site. Pressing Search for a place name sends the search text to [Photon](https://photon.komoot.io/). It receives no report description or device coordinates from the app. The public service can throttle traffic. Use a dedicated provider before scaling beyond a pilot.
 
 **Keep the receipt private.** Anyone with the report ID and tracking code can view or delete the report. The database stores a hash of the code. A lost code cannot be recovered. The pilot uses text rules for category suggestions. Gemini is separate from the hosted pilot.
 

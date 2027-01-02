@@ -2,7 +2,7 @@
 
 .live-grid>*,.live-app form,.live-app label,.live-fields>*,.location-picker,.location-head>div{min-width:0}
 .live-app .live-help{color:#536a60}
-.location-picker{display:grid;grid-template-columns:minmax(0,1fr);gap:12px;padding:15px;background:#f8fbf9;border:1px solid #d4e4db;border-radius:12px}
+.location-picker{scroll-margin-top:72px;display:grid;grid-template-columns:minmax(0,1fr);gap:12px;padding:15px;background:#f8fbf9;border:1px solid #d4e4db;border-radius:12px}
 .location-head{display:flex;align-items:start;justify-content:space-between;gap:10px}
 .location-head h3{margin:0;font-size:16px}
 .location-head p{margin:4px 0 0;color:#52675e;font-size:13px}
@@ -35,3 +35,24 @@
  .live-app .location-picker input[type=text]{min-width:0;padding:10px 6px}
 }
 @media(max-width:370px){.location-picker .live-fields{grid-template-columns:1fr}}
+
+.place-search{min-width:0}
+.place-controls{display:flex;gap:7px}
+.live-app .place-controls input[type=search]{min-width:0;font-size:16px;font-weight:500;padding:9px 11px}
+.live-app .place-controls .live-primary{padding:10px 14px}
+.place-search small{display:block;line-height:1.45;font-size:12px;font-weight:400;color:#52675e;margin-top:5px}
+.search-note:not(:empty){font-size:14px;padding:8px 0 0}
+.place-results{max-height:202px;overflow:auto;overscroll-behavior:contain;background:white;border:1px solid #cdded6;margin-top:8px;border-radius:9px}
+.live-app .place-results button{display:flex;width:100%;align-items:center;justify-content:flex-start;line-height:1.4;text-align:left;padding:10px 12px;border-radius:0;border:none;border-bottom:1px solid #e0ebe6;overflow-wrap:anywhere}
+.place-results svg{flex-shrink:0}
+.place-results small{margin-top:1px}
+.live-app .place-results button:hover,.live-app .place-results button:focus-visible{background:#e8f4ea;outline-offset:-3px}
+.live-app .place-results button:last-child{border-bottom:0}
+.chosen-area{font-size:14px;overflow-wrap:anywhere}
+.location-map{background:#dae8ec}
+.location-picker .location-actions button{overflow-wrap:anywhere}
+@media(max-width:540px){
+ .place-controls .live-primary span{display:none}
+ .live-app .place-controls .live-primary{padding:10px 13px}
+ .location-picker .location-actions button{flex:1 1 auto}
+}
