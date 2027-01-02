@@ -32,8 +32,50 @@ async function limit(req,db,scope,max){
 }
 async function owner(db,id,key){if(!/^CL-[A-F0-9]{16}$/.test(id)||!/^[a-f0-9]{48}$/.test(key))return null;return db.prepare('SELECT * FROM reports WHERE id=? AND token_hash=?').bind(id,await digest(key)).first();}
 const safe=({token_hash,...r})=>r;
+// Public place-name searches are separate from reporting. Keep them out
+// of the report database and send only the explicit query to Photon.
+const placeCache=new Map();
+let lastLookup=0;
+async function searchPlaces(req,url){
+ if(req.method!=='POST')return json({error:'Method not allowed'},405);
+ if(req.headers.get('Origin')!==url.origin)return json({error:'Invalid origin'},403);
+ if(!req.headers.get('content-type')?.startsWith('application/json'))return json({error:'Use JSON'},400);
+ if(Number(req.headers.get('content-length'))>1500)return json({error:'Query too long'},413);
+ let q;
+ try{
+   const input=await req.json();
+   if(typeof input?.q==='string')q=input.q.trim().replace(/\s+/g,' ');
+ }catch{}
+ if(!q||q.length<2||q.length>140)return json({error:'Invalid place name'},400);
+ const key=q.toLowerCase(),now=Date.now();
+ const hit=placeCache.get(key);
+ if(hit&&hit.until>now)return json(hit.data);
+ if(now-lastLookup<700)return json({error:'Try again shortly'},429);
+ lastLookup=now;
+ const target=new URL('https://photon.komoot.io/api/');
+ target.searchParams.set('q',q);
+ target.searchParams.set('limit','6');
+ const control=new AbortController();
+ const timer=setTimeout(()=>control.abort(),6000);
+ try{
+  const res=await fetch(target,{
+    signal:control.signal,redirect:'error',
+    headers:{'Accept':'application/json','User-Agent':'CivicLensAI/1.0 (+https://civiclens-india.pages.dev/)'}
+  });
+  if(!res.ok)throw Error('Provider unavailable');
+  const data=await res.json();
+  if(!Array.isArray(data?.features))throw Error('Invalid response');
+  const result={features:data.features.slice(0,6)};
+  if(placeCache.size>=64)placeCache.delete(placeCache.keys().next().value);
+  placeCache.set(key,{until:now+300000,data:result});
+  return json(result);
+ }catch{return json({error:'Place search unavailable'},503)}
+ finally{clearTimeout(timer)}
+}
+
 export async function handle(req,env){
  const url=new URL(req.url),path=url.pathname;
+ if(path==='/api/places')return searchPlaces(req,url);
  if(!path.startsWith('/api/live/'))return env.ASSETS.fetch(req);
  const db=env.REPORTS_DB;if(!db)return json({error:'Live database not configured.'},503);
  try{

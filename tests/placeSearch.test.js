@@ -44,3 +44,36 @@ test('a country match does not fill the report city or drop a street pin',()=>{
  assert.equal(place.precise,false);
  assert.ok(place.zoom<11);
 });
+
+import {handle} from '../cloudflare/worker.js';
+import {fallbackTowns} from '../src/placeSearch.js';
+
+test('place lookup uses one explicit query without report fields or database access',async t=>{
+ const req=(body,origin='https://example.test')=>new Request('https://example.test/api/places',{
+   method:'POST',headers:{origin,'content-type':'application/json'},body:JSON.stringify(body)
+ });
+ const env={get REPORTS_DB(){throw Error('Search must stay separate from reporting')}};
+ const fetchMock=t.mock.method(globalThis,'fetch',async (url,options)=>{
+   assert.equal(url.origin,'https://photon.komoot.io');
+   assert.deepEqual([...url.searchParams],[['q','Test Street, Test City'],['limit','6']]);
+   assert.equal(options.headers.Cookie,undefined);
+   return Response.json({features:[]});
+ });
+ assert.equal((await handle(req({q:'A'}),env)).status,400);
+ assert.equal((await handle(req({q:'a'.repeat(141)}),env)).status,400);
+ assert.equal((await handle(req({q:'Test'},'https://other.example'),env)).status,403);
+ assert.equal((await handle(new Request('https://example.test/api/places'),env)).status,405);
+ for(let i=0;i<2;i++){
+   const r=await handle(req({q:' Test Street, Test City ',description:'Private',latitude:33}),env);
+   assert.equal(r.status,200);
+   assert.deepEqual(await r.json(),{features:[]});
+ }
+ assert.equal(fetchMock.mock.callCount(),1);
+});
+test('street fallback locates the named city without inventing a landmark',async t=>{
+ t.mock.method(globalThis,'fetch',async ()=>Response.json([['New Delhi','Delhi','IN',28.62,77.21]]));
+ const rows=await fallbackTowns('India Gate, New Delhi',new AbortController().signal);
+ assert.equal(rows.length,1);
+ assert.equal(rows[0].title,'New Delhi');
+ assert.equal(rows[0].precise,undefined);
+});

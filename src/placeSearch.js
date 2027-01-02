@@ -73,10 +73,22 @@ export function placeResults(data){
 // Only an explicit search sends the query to Photon. No GPS bias, report
 // details, tracking data or location permissions are required for search.
 export async function findPlaces(input, signal) {
-  const url=new URL('https://photon.komoot.io/api/');
-  url.searchParams.set('q',input.trim());
-  url.searchParams.set('limit','6');
-  const response=await fetch(url,{signal,credentials:'omit',referrerPolicy:'origin'});
+  const response=await fetch('/api/places',{
+    method:'POST',signal,credentials:'omit',headers:{'Content-Type':'application/json'},
+    body:JSON.stringify({q:input.trim()})
+  });
   if(!response.ok)throw Error('Search unavailable');
   return placeResults(await response.json());
+}
+
+// When a landmark cannot be resolved, offer its city without guessing a pin.
+export async function fallbackTowns(input,signal){
+  const load=q=>towns(q,signal).catch(()=>[]);
+  const direct=await load(input);
+  if(direct.length||signal.aborted)return direct;
+  const parts=input.split(',').map(s=>s.trim()).filter(Boolean);
+  if(parts.length<2)return [];
+  const city=await load(parts.slice(1).join(', '));
+  if(city.length||parts.length<3||signal.aborted)return city;
+  return load(parts[1]);
 }

@@ -1,6 +1,6 @@
 import React,{useEffect,useRef,useState} from 'react';
 import {Search,MapPin} from 'lucide-react';
-import {findPlaces,normalize,towns} from './placeSearch.js';
+import {findPlaces,normalize,towns,fallbackTowns} from './placeSearch.js';
 import {parsePair} from './location.js';
 
 export default function PlaceSearch({start,onChoose,onCoordinates,interacted}){
@@ -51,7 +51,7 @@ export default function PlaceSearch({start,onChoose,onCoordinates,interacted}){
    active.current=job;
    setBusy(true);
    job.timer=setTimeout(()=>job.controller.abort(),8500);
-   const fallback=towns(q,job.controller.signal).catch(()=>[]);
+   const fallback=fallbackTowns(q,job.controller.signal);
    let hits=[],failed=false;
    try{hits=await findPlaces(q,job.controller.signal)}catch{failed=true}
    if(active.current!==job)return;
@@ -75,7 +75,7 @@ export default function PlaceSearch({start,onChoose,onCoordinates,interacted}){
        }}/>
      <button type="button" className="live-primary" aria-label="Search" disabled={busy} onClick={search}><Search size={17}/><span>Search</span></button>
    </div>
-   <small>Search sends this text to Photon. Use public places only.</small>
+   <small>CivicLens sends search text to Photon. Use public places only.</small>
    <div role="status" className="search-note">{busy?'Searching…':status}</div>
    {results.length>0&&<div className="place-results" role="group" aria-label="Matching places">
      {results.map(({title,detail,point},i)=><button type="button" key={i} onClick={()=>choose(results[i])}>
