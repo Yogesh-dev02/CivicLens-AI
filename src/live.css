@@ -56,3 +56,15 @@
  .live-app .place-controls .live-primary{padding:10px 13px}
  .location-picker .location-actions button{flex:1 1 auto}
 }
+
+.live-app .device-locate{min-height:44px;padding:10px 14px}
+.device-locate svg{flex-shrink:0}
+.device-tools{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.device-tools small,.device-result small{font-size:13px;color:#385b55}
+.device-result{background:#edf5ff;border:1px solid #c8dff8;border-radius:9px;padding:10px 12px;font-size:14px;color:#16385d;overflow-wrap:anywhere}
+.device-result .live-check{margin-top:6px;color:#18352d}
+.device-result .live-check input{height:17px;width:17px;flex-shrink:0;accent-color:#17654f}
+@media(max-width:540px){
+ .device-tools .device-locate{width:100%}
+ .live-app .device-locate{padding:10px}
+}

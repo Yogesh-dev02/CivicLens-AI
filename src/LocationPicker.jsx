@@ -2,6 +2,7 @@ import React,{useEffect,useRef,useState} from 'react';
 import {MapPin, Plus, Minus, LocateFixed, Check, X, RefreshCw, Globe2} from 'lucide-react';
 import L from 'leaflet';
 import PlaceSearch from './PlaceSearch';
+import {locateOnce, accuracyLabel, suggestTown} from './currentLocation.js';
 import 'leaflet/dist/leaflet.css';
 import {cityCenter, validCoordinates, rounded, parsePair, gpsMessage} from './location';
 
@@ -17,7 +18,10 @@ function tileAt(view, tiles, point) {
 }
 const tileKey = ({z,x,y}) => [z,x,y].join('/');
 
-export default function LocationPicker({city,latitude,longitude,onSelect,onClose,gpsPoint,onInteract}){
+export default function LocationPicker({city,latitude,longitude,onSelect,onClose,gpsFix,locateButton,finding,notice,onInteract}){
+ const gpsPoint=gpsFix?.point;
+ const [nearby,setNearby]=useState('');
+ const [useNearby,setUseNearby]=useState(false);
  const known=cityCenter(city);
  const initial=gpsPoint || (validCoordinates(latitude,longitude)?rounded(latitude,longitude):null);
  const [place,setPlace]=useState(null);
@@ -31,7 +35,19 @@ export default function LocationPicker({city,latitude,longitude,onSelect,onClose
  const [attempt,retry]=useState(0);
  const [error,setError]=useState('');
  const host=useRef(null),map=useRef(null),marker=useRef(null),loaded=useRef(new Set());
- const camera=useRef(initial||known?{center:initial||known,zoom:initial?16:13}:null);
+ const gpsZoom=gpsFix?.accuracy>1000?12:gpsFix?.accuracy>150?14:17;
+ const camera=useRef(initial||known?{center:initial||known,zoom:gpsFix?gpsZoom:initial?16:13}:null);
+ const nearDevice=!!(gpsPoint&&pin&&!place&&!searchId&&L.latLng(gpsPoint).distanceTo(pin)<1000);
+ const originalPin=nearDevice&&pin[0]===gpsPoint[0]&&pin[1]===gpsPoint[1];
+ const suggested=nearDevice&&nearby&&nearby.toLowerCase()!==city.trim().toLowerCase();
+ useEffect(()=>{
+   if(!gpsPoint||gpsFix.accuracy>1000)return;
+   const controller=new AbortController();
+   suggestTown(gpsPoint,controller.signal).then(name=>{
+     if(!controller.signal.aborted&&name)setNearby(name);
+   }).catch(()=>{}); // A missing suggestion must never block location selection.
+   return ()=>controller.abort();
+ },[gpsFix]);
  function jump(result){
    const view=map.current;
    interacted.current=true;
@@ -49,7 +65,7 @@ export default function LocationPicker({city,latitude,longitude,onSelect,onClose
    const anchor=known || (validCoordinates(latitude,longitude)?[latitude,longitude]:null);
    const label=place ? (near(place.point,60000)?place.city:'') : (searchId || (anchor&&!near(anchor,60000))?'':city);
    const street=place?.precise&&near(place.point,150)?place.title:null;
-   onSelect(...pin,label,street);
+   onSelect(...pin,suggested&&useNearby?nearby:label,street);
  }
  const pick=(lat,lng)=>{
    interacted.current=true;
@@ -130,6 +146,17 @@ export default function LocationPicker({city,latitude,longitude,onSelect,onClose
    };
  },[attempt]);
  useEffect(()=>{
+   const view=map.current;
+   if(!view||!gpsPoint)return;
+   const group=L.layerGroup().addTo(view);
+   const color='#166bd5';
+   if(gpsFix.accuracy){
+     L.circle(gpsPoint,{radius:gpsFix.accuracy,color,weight:1,fillOpacity:0.12,interactive:false}).addTo(group);
+   }
+   L.circleMarker(gpsPoint,{radius:7,color:'#fff',weight:2,fillColor:color,fillOpacity:1,interactive:false}).addTo(group);
+   return ()=>group.remove();
+ },[gpsFix,attempt]);
+ useEffect(()=>{
    marker.current?.remove();marker.current=null;
    if(pin&&map.current){
      marker.current=L.marker(pin,{icon:markerIcon,interactive:false,keyboard:false}).addTo(map.current);
@@ -150,11 +177,19 @@ export default function LocationPicker({city,latitude,longitude,onSelect,onClose
    if(view)pickVisible(view,view.getCenter());
  }
  const ready=state==='ready';
+ function manual(e){
+   if(finding&&!e.target.closest('[data-locate]')&&e.key!=='Tab')onInteract();
+ }
  return <section className="location-picker" aria-label="Choose issue location"
-     onPointerDownCapture={onInteract} onKeyDownCapture={onInteract}>
+     onPointerDownCapture={manual} onKeyDownCapture={manual}>
   <div className="location-head"><div><h3>Choose location on map</h3>
     <p>Search anywhere or tap the map to zoom in. Tap a street to drop a pin.</p></div>
     <button type="button" aria-label="Close location picker" onClick={onClose}><X size={18}/></button>
+  </div>
+  <div className="device-tools">
+   {locateButton}
+   {finding&&<small role="status">Finding your location… Allow access if asked.</small>}
+   {notice&&<div className="live-error" role="alert">{notice}</div>}
   </div>
   <PlaceSearch key={searchId} start={!known&&!initial&&!searchId?city.trim():''} interacted={interacted}
     onChoose={jump} onCoordinates={setCoordinates}/>
@@ -172,6 +207,14 @@ export default function LocationPicker({city,latitude,longitude,onSelect,onClose
    </div>}
    <div className="location-attribution">© <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap contributors</a></div>
   </div>
+  {nearDevice&&<div className="device-result">
+    <div role="status"><strong>{originalPin?'Current location':'Adjusted pin'}</strong>
+      {originalPin&&<span> · {accuracyLabel(gpsFix.accuracy)}</span>}</div>
+    <small>{originalPin&&gpsFix.accuracy>100?'Location is approximate. ':''}
+      {ready?'Tap the issue site to adjust the red pin.':'Check the coordinates before confirming.'}</small>
+    {suggested&&<label className="live-check"><input type="checkbox" checked={useNearby}
+      onChange={e=>setUseNearby(e.target.checked)}/>Use nearby {nearby} as the report city</label>}
+  </div>}
   {place&&<div className="chosen-area" role="status"><b>{place.title}</b>{place.wiki?<> · <a href={'https://en.wikipedia.org/wiki/'+encodeURIComponent(place.title)} target="_blank" rel="noopener noreferrer">Wikipedia</a> · Check the pin and enter the city.</>:place.detail?' · '+place.detail:''}</div>}
   {overview&&ready&&<small className="live-help">Tap an area to zoom in before choosing a street.</small>}
   <div className="location-actions">
@@ -190,7 +233,7 @@ export default function LocationPicker({city,latitude,longitude,onSelect,onClose
   {error&&<div role="alert" className="live-error">{error}</div>}
   <div className="location-actions">
     <button type="button" onClick={()=>setCoordinates()}>Set coordinates</button>
-    <button type="button" className="live-primary" disabled={!pin} onClick={confirm}><Check size={18}/> Confirm location</button>
+    <button type="button" className="live-primary" disabled={!pin||finding} onClick={confirm}><Check size={18}/> Confirm location</button>
     <button type="button" onClick={onClose}>Cancel</button>
   </div>
   <small className="live-help">OpenStreetMap receives the area you view. CivicLens saves the pin when you submit. City index adapted from <a href="https://www.geonames.org/" target="_blank" rel="noopener">GeoNames</a> via <a href="https://github.com/lutangar/cities.json" target="_blank" rel="noopener">cities.json</a> (<a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener">CC BY 4.0</a>).</small>
@@ -200,36 +243,37 @@ export default function LocationPicker({city,latitude,longitude,onSelect,onClose
 export function ReportLocation({form,open,setOpen,savePin,finding,setFinding}){
  const [notice,setNotice]=useState('');
  const [gpsFix,setGpsFix]=useState(null);
- const close=()=>{stop();setGpsFix(null);setOpen(false)};
- const request=useRef(0);
- useEffect(()=>()=>{request.current++},[]);
- const stop=()=>{request.current++;setFinding(false)};
- function gps(){
-   setNotice('');
-   if(!navigator.geolocation){setNotice(gpsMessage(0));return}
-   const id=++request.current;
-   setFinding(true);
-   const fail=e=>{
-     if(request.current!==id)return;
-     stop();setNotice(gpsMessage(e?.code));
-   };
-   try{
-     navigator.geolocation.getCurrentPosition(p=>{
-       if(request.current!==id)return;
-       if(!validCoordinates(p.coords.latitude,p.coords.longitude)){fail();return}
-       stop();setGpsFix({point:rounded(p.coords.latitude,p.coords.longitude),id});setOpen(true);
-     },fail,{enableHighAccuracy:true,timeout:12000,maximumAge:0});
-   }catch{fail()}
+ const cancel=useRef(null);
+ const serial=useRef(0);
+ useEffect(()=>()=>cancel.current?.(),[]);
+ function stop(){
+   cancel.current?.();cancel.current=null;setFinding(false);
  }
+ function close(){
+   stop();setGpsFix(null);setOpen(false);setNotice('');
+ }
+ function gps(){
+   stop();setNotice('');setFinding(true);
+   const fail=code=>{setFinding(false);setNotice(gpsMessage(code))};
+   try{
+     cancel.current=locateOnce(navigator.geolocation,fix=>{
+       setFinding(false);setGpsFix({...fix,id:++serial.current});setOpen(true);
+     },fail);
+   }catch{fail(0)}
+ }
+ const locateButton=<button type="button" className="live-primary device-locate" data-locate="true" onClick={finding?stop:gps}>
+   <LocateFixed size={18}/>{finding?'Cancel location request':'Use current location'}
+ </button>;
  const hasPin=form.latitude!=null;
  return <>
   <div className="location-actions">
+   {!open&&locateButton}
    <button type="button" aria-expanded={open} onClick={()=>{setNotice('');if(open)close();else{stop();setOpen(true)}}}><MapPin size={18}/> {open?'Close map':hasPin?'Change location on map':'Choose location on map'}</button>
-   <button type="button" onClick={finding?stop:gps}><LocateFixed size={17}/> {finding?'Cancel GPS search':'Use current GPS'}</button>
   </div>
-  {finding&&<small role="status">Finding your location… Allow location access if asked.</small>}
-  {notice&&<div className="live-error" role="alert">{notice}</div>}
-  {open&&<LocationPicker key={gpsFix?.id||0} gpsPoint={gpsFix?.point} onInteract={finding?stop:undefined}
+  {!open&&finding&&<small role="status">Finding your location… Allow access if asked.</small>}
+  {!open&&notice&&<div className="live-error" role="alert">{notice}</div>}
+  {open&&<LocationPicker key={gpsFix?.id||0} gpsFix={gpsFix} onInteract={stop}
+   locateButton={locateButton} finding={finding} notice={notice}
    city={form.city} latitude={form.latitude} longitude={form.longitude}
    onSelect={(...args)=>{close();setNotice('');savePin(...args)}} onClose={close}/>}
   {hasPin&&!open&&<div className="location-selected" role="status"><MapPin size={18}/>

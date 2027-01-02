@@ -4,6 +4,8 @@ import react from '@vitejs/plugin-react';
 import tailwindcss from '@tailwindcss/vite';
 import {partName} from './src/placeSearch.js';
 
+import {areaFile} from './src/currentLocation.js';
+
 const loadData=createRequire(import.meta.url);
 function locationIndex(){
   let files;
@@ -15,6 +17,9 @@ function locationIndex(){
       const key=partName(name);
       if(!bins.has(key))bins.set(key,[]);
       bins.get(key).push([name,regions.get(country+'.'+admin1)||'',country,+lat,+lng]);
+      const nearby=areaFile(+lat,+lng);
+      if(!bins.has(nearby))bins.set(nearby,[]);
+      bins.get(nearby).push([name,+lat,+lng]);
     }
     files=new Map([...bins].map(([path,rows])=>[path,JSON.stringify(rows)]));
     return files;

@@ -36,7 +36,7 @@ Open [the local demo](http://localhost:5173/?demo=1). If Vite uses another port,
 
 ## Live reporting
 
-Select **Choose location on map** to see the world, or type a city or town first. Search for a city, village, street or public landmark. Pick a result, zoom to the street and tap the exact spot. **Use current GPS** asks for device permission and shows a pin that you can move. **Confirm location** copies the pin to the report. Check the city and landmark before submitting.
+Select **Choose location on map** to see the world, or type a city or town first. Search for a city, village, street or public landmark. Pick a result, zoom to the street and tap the exact spot. **Use current location** on the form or in the map asks for a single device location reading. The blue dot marks the device position and the blue circle shows its reported accuracy when available. Tap the issue site to move the red report pin. When a nearby town is suggested, check its name before selecting it. The browser compares coordinates against a small regional file from CivicLens. It does not send the coordinates to the text search service. Cancel the request or close the picker to discard the pending reading. **Confirm location** copies the pin to the report. Check the city and landmark before submitting.
 
 The [map picker](src/LocationPicker.jsx) uses Leaflet and OpenStreetMap tiles. It needs internet access for street imagery. If the map is unavailable, try **Retry map**, use GPS or paste latitude and longitude. You can also close the picker and submit with a public landmark alone. Avoid private addresses, faces and number plates.
 
