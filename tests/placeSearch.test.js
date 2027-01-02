@@ -57,7 +57,7 @@ test('place lookup uses one explicit query without report fields or database acc
    assert.equal(url.origin,'https://photon.komoot.io');
    assert.deepEqual([...url.searchParams],[['q','Test Street, Test City'],['limit','6']]);
    assert.equal(options.headers.Cookie,undefined);
-   return Response.json({features:[]});
+   return Response.json({features:[{type:'Feature'}]});
  });
  assert.equal((await handle(req({q:'A'}),env)).status,400);
  assert.equal((await handle(req({q:'a'.repeat(141)}),env)).status,400);
@@ -66,7 +66,7 @@ test('place lookup uses one explicit query without report fields or database acc
  for(let i=0;i<2;i++){
    const r=await handle(req({q:' Test Street, Test City ',description:'Private',latitude:33}),env);
    assert.equal(r.status,200);
-   assert.deepEqual(await r.json(),{features:[]});
+   assert.deepEqual(await r.json(),{features:[{type:'Feature'}]});
  }
  assert.equal(fetchMock.mock.callCount(),1);
 });
@@ -76,4 +76,22 @@ test('street fallback locates the named city without inventing a landmark',async
  assert.equal(rows.length,1);
  assert.equal(rows[0].title,'New Delhi');
  assert.equal(rows[0].precise,undefined);
+});
+
+test('a geotagged landmark can be shown when street lookup is unavailable',async t=>{
+ const realNow=Date.now();
+ t.mock.method(Date,'now',()=>realNow+1500);
+ const requests=[];
+ t.mock.method(globalThis,'fetch',async url=>{
+  requests.push(url.hostname);
+  if(url.hostname==='photon.komoot.io')return new Response(null,{status:503});
+  return Response.json({query:{pages:[{title:'Test Park',coordinates:[{lat:12.3,lon:45.6,globe:'earth'}]},{title:'Unmapped'}]}});
+ });
+ const r=await handle(new Request('https://example.test/api/places',{method:'POST',
+  headers:{origin:'https://example.test','content-type':'application/json'},body:JSON.stringify({q:'Test Park'})}),{});
+ assert.deepEqual(requests,['photon.komoot.io','en.wikipedia.org']);
+ const [hit]=placeResults(await r.json());
+ assert.equal(hit.wiki,true);
+ assert.equal(hit.city,'');
+ assert.deepEqual(hit.point,[12.3,45.6]);
 });

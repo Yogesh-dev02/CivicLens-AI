@@ -59,13 +59,14 @@ export function placeResults(data){
     const settlement=['city','village','town','hamlet','locality'].includes(type);
     const broad=['country','state','county','continent','region'].includes(type);
     const city=(settlement?title:clean(p.city)||clean(p.town)||clean(p.village)).slice(0,80);
-    const detail=joined([p.street,p.district,city,p.state,p.postcode,p.country].map(clean).filter(s=>s!==title));
+    const wiki=p.source==='Wikipedia';
+    const detail=wiki?'Wikipedia · Check the map before confirming':joined([p.street,p.district,city,p.state,p.postcode,p.country].map(clean).filter(s=>s!==title));
     const point=rounded(lat,lon);
     const id=title+' '+point.join(',');
     if(seen.has(id))continue;
     seen.add(id);
     const zoom=broad?(type==='country'?5:8):settlement?13:['district','suburb','postcode','neighbourhood'].includes(type)?15:17;
-    list.push({title,detail,city,point,zoom,precise:zoom===17});
+    list.push({title,detail,city,point,zoom,precise:zoom===17,wiki});
   }
   return list.slice(0,6);
 }

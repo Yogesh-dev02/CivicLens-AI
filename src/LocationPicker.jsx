@@ -172,7 +172,7 @@ export default function LocationPicker({city,latitude,longitude,onSelect,onClose
    </div>}
    <div className="location-attribution">© <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap contributors</a></div>
   </div>
-  {place&&<div className="chosen-area" role="status"><b>{place.title}</b>{place.detail?' · '+place.detail:''}</div>}
+  {place&&<div className="chosen-area" role="status"><b>{place.title}</b>{place.wiki?<> · <a href={'https://en.wikipedia.org/wiki/'+encodeURIComponent(place.title)} target="_blank" rel="noopener noreferrer">Wikipedia</a> · Check the pin and enter the city.</>:place.detail?' · '+place.detail:''}</div>}
   {overview&&ready&&<small className="live-help">Tap an area to zoom in before choosing a street.</small>}
   <div className="location-actions">
    <button type="button" onClick={()=>jump(null)}><Globe2 size={17}/> World view</button>

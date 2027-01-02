@@ -36,6 +36,38 @@ const safe=({token_hash,...r})=>r;
 // of the report database and send only the explicit query to Photon.
 const placeCache=new Map();
 let lastLookup=0;
+const searchHeaders={'Accept':'application/json','User-Agent':'CivicLensAI/1.0 (https://github.com/Yogesh-dev02/CivicLens-AI/issues)'};
+async function placeJSON(target){
+ const control=new AbortController();
+ const timer=setTimeout(()=>control.abort(),4200);
+ try{
+   const res=await fetch(target,{signal:control.signal,headers:searchHeaders});
+   if(!res.ok)return null;
+   return await res.json();
+ }catch{return null}
+ finally{clearTimeout(timer)}
+}
+// Ask only for named articles, never infer a specific address from a city.
+async function lookupLandmark(query){
+ const target=new URL('https://en.wikipedia.org/w/api.php');
+ const name=query.split(',')[0].trim();
+ if(name.length<2||/[|\[\]{}<>]/.test(query))return [];
+ const titles=[...new Set([query,name])].join('|');
+ target.search=new URLSearchParams({
+  action:'query',format:'json',formatversion:'2',titles,prop:'coordinates',
+  coprimary:'primary',redirects:'1',converttitles:'1'
+ });
+ const response=await placeJSON(target);
+ const features=[];
+ for(const page of response?.query?.pages||[]){
+  const point=page.coordinates?.[0];
+  if(!point||typeof page.title!=='string'||(point.globe&&point.globe!=='earth'))continue;
+  if(!Number.isFinite(point.lat)||!Number.isFinite(point.lon))continue;
+  features.push({type:'Feature',properties:{type:'landmark',name:page.title,source:'Wikipedia'},
+    geometry:{type:'Point',coordinates:[point.lon,point.lat]}});
+ }
+ return features;
+}
 async function searchPlaces(req,url){
  if(req.method!=='POST')return json({error:'Method not allowed'},405);
  if(req.headers.get('Origin')!==url.origin)return json({error:'Invalid origin'},403);
@@ -55,22 +87,16 @@ async function searchPlaces(req,url){
  const target=new URL('https://photon.komoot.io/api/');
  target.searchParams.set('q',q);
  target.searchParams.set('limit','6');
- const control=new AbortController();
- const timer=setTimeout(()=>control.abort(),6000);
- try{
-  const res=await fetch(target,{
-    signal:control.signal,redirect:'error',
-    headers:{'Accept':'application/json','User-Agent':'CivicLensAI/1.0 (+https://civiclens-india.pages.dev/)'}
-  });
-  if(!res.ok)throw Error('Provider unavailable');
-  const data=await res.json();
-  if(!Array.isArray(data?.features))throw Error('Invalid response');
-  const result={features:data.features.slice(0,6)};
-  if(placeCache.size>=64)placeCache.delete(placeCache.keys().next().value);
-  placeCache.set(key,{until:now+300000,data:result});
-  return json(result);
- }catch{return json({error:'Place search unavailable'},503)}
- finally{clearTimeout(timer)}
+ const data=await placeJSON(target);
+ let features=Array.isArray(data?.features)?data.features.slice(0,6):[];
+ if(!features.length){
+  try{features=await lookupLandmark(q)}catch{features=[]}
+ }
+ if(!features.length&&!data)return json({error:'Place search unavailable'},503);
+ const result={features};
+ if(placeCache.size>=64)placeCache.delete(placeCache.keys().next().value);
+ placeCache.set(key,{until:now+300000,data:result});
+ return json(result);
 }
 
 export async function handle(req,env){

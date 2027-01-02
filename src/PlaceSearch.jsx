@@ -8,13 +8,14 @@ export default function PlaceSearch({start,onChoose,onCoordinates,interacted}){
  const [status,setStatus]=useState('');
  const [results,setResults]=useState([]);
  const [busy,setBusy]=useState(false);
+ const [external,setExternal]=useState('');
  const active=useRef(null);
  function cancel(){
    const job=active.current;
    if(job){clearTimeout(job.timer);job.controller.abort();active.current=null}
  }
  function reset(){
-   cancel();setBusy(false);setResults([]);setStatus('');
+   cancel();setBusy(false);setResults([]);setStatus('');setExternal('');
  }
  function choose(place){
    reset();setQuery(place.title);onChoose(place);
@@ -50,13 +51,14 @@ export default function PlaceSearch({start,onChoose,onCoordinates,interacted}){
    const job={controller:new AbortController()};
    active.current=job;
    setBusy(true);
-   job.timer=setTimeout(()=>job.controller.abort(),8500);
+   job.timer=setTimeout(()=>job.controller.abort(),10800);
    const fallback=fallbackTowns(q,job.controller.signal);
    let hits=[],failed=false;
    try{hits=await findPlaces(q,job.controller.signal)}catch{failed=true}
    if(active.current!==job)return;
    const choices=hits.length?hits:await fallback;
    if(active.current!==job)return;
+   if(!hits.length)setExternal(q);
    clearTimeout(job.timer);active.current=null;
    setBusy(false);setResults(choices);
    setStatus(hits.length?'Choose a result to move the map.':
@@ -75,8 +77,9 @@ export default function PlaceSearch({start,onChoose,onCoordinates,interacted}){
        }}/>
      <button type="button" className="live-primary" aria-label="Search" disabled={busy} onClick={search}><Search size={17}/><span>Search</span></button>
    </div>
-   <small>CivicLens sends search text to Photon. Use public places only.</small>
+   <small>Search uses Photon and, if needed, Wikipedia. Enter public places only.</small>
    <div role="status" className="search-note">{busy?'Searching…':status}</div>
+   {external&&<small><a href={'https://www.google.com/maps/search/?api=1&query='+encodeURIComponent(external)} target="_blank" rel="noopener noreferrer">Find this place in Google Maps ↗</a> and paste its coordinates here.</small>}
    {results.length>0&&<div className="place-results" role="group" aria-label="Matching places">
      {results.map(({title,detail,point},i)=><button type="button" key={i} onClick={()=>choose(results[i])}>
        <MapPin size={17}/><span><b>{title}</b><small>{detail || point.join(', ')}</small></span>
