@@ -7,6 +7,20 @@ export const wrapLng=lng=>((lng+180)%360+360)%360-180;
 export const worldSize=z=>256*2**z;
 export function project(lat,lng,z){const n=worldSize(z),r=clampLat(lat)*Math.PI/180;return [(wrapLng(lng)+180)/360*n,(1-Math.asinh(Math.tan(r))/Math.PI)/2*n];}
 export function unproject(x,y,z){const n=worldSize(z);return [clampLat(Math.atan(Math.sinh(Math.PI*(1-2*Math.max(0,Math.min(n,y))/n)))*180/Math.PI),wrapLng(x/n*360-180)];}
-export function validCoordinates(lat,lng){return lat!==''&&lng!==''&&lat!=null&&lng!=null&&Number.isFinite(Number(lat))&&Number.isFinite(Number(lng))&&Math.abs(Number(lat))<=90&&Math.abs(Number(lng))<=180;}
+const decimal = v => typeof v==='number' ? Number.isFinite(v) :
+ typeof v==='string' && /^[+-]?(?:\d+(?:\.\d*)?|\.\d+)$/.test(v.trim());
+export function validCoordinates(lat,lng){
+ return decimal(lat)&&decimal(lng)&&Math.abs(Number(lat))<=90&&Math.abs(Number(lng))<=180;
+}
+export function parsePair(value){
+ if(typeof value!=='string')return null;
+ const pair=value.trim().split(/\s*,\s*|\s+/);
+ return pair.length===2&&validCoordinates(...pair)?rounded(...pair):null;
+}
+export function gpsMessage(code){
+ const reason=code===1?'Location permission is off. Allow it in your browser settings to use GPS.':
+  code===3?'GPS timed out. Try again in an open area.':'GPS is unavailable.';
+ return reason+' You can also choose a map point or just enter a public landmark.';
+}
 export const rounded=(lat,lng)=>[Number(Number(lat).toFixed(6)),Number(Number(lng).toFixed(6))];
 export function cityCenter(city){return Object.entries(cityCenters).find(([name])=>name.toLowerCase()===city.trim().toLowerCase())?.[1]??null;}

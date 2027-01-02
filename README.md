@@ -36,7 +36,7 @@ Open [the local demo](http://localhost:5173/?demo=1). If Vite uses another port,
 
 ## Live reporting
 
-Kanpur is the starting suggestion. Enter any city or town and select a location using the [map picker](src/LocationPicker.jsx), manual coordinates or optional GPS. Check the pin before submitting. Avoid faces, number plates and private details in photos or text.
+Kanpur is the starting suggestion. Enter any city or town and select a location using the [map picker](src/LocationPicker.jsx), manual coordinates or optional GPS. The street map uses Leaflet and OpenStreetMap raster tiles, with no WebGL requirement. Tap the street and confirm the pin. You can also paste a latitude, longitude pair into either coordinate field. If the tiles do not load, use Retry map, GPS, manual coordinates or close the picker and submit a public street or landmark alone. Check the pin before submitting. Avoid faces, number plates and private details in photos or text.
 
 **Keep the receipt private.** Anyone with the report ID and tracking code can view or delete the report. The database stores a hash of the code. A lost code cannot be recovered. The pilot uses text rules for category suggestions. Gemini is separate from the hosted pilot.
 
